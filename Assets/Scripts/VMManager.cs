@@ -35,21 +35,49 @@ public class VMManager : MonoBehaviour
     private bool isAutoPlay = false;
     private int maxReachedLineIndex; 
     private string currentStoryFileName;
+    public GameObject gamePanel;
+    public Button setting;
+    public Button history;
+    public Button home;
+    public Button close;
+    public GameObject dialoguePanel;
+    public GameObject BottomButtonPanel;
+
     private Dictionary<string,int>maxReachedLineIndexDict = new Dictionary<string,int>();
 
-void Start()
+    public static VMManager Instance { get; private set; }
+    void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+        }
+    }
+    void Start()
+    {
+        BottomButtonAddListener();
+        gamePanel.SetActive(false);
+    }
+    public void StartGame()
     {
         initAndLoadStory(Constants.Default_Story_File);
-        BottomButtonAddListener();
     }
     // Update is called once per frame
     void Update()
     {
           if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
-        return;
-        if (Input.GetMouseButtonDown(0))
+              return;
+        if (Input.GetMouseButtonDown(0)&&gamePanel.activeSelf)
         {
-             if(!IsHittingBottomButton())
+            if(!dialoguePanel.activeSelf)
+            {
+                OpenUI();
+            }
+             if (!IsHittingBottomButton())
                 {
                 DisplayNextLine();
             } 
@@ -344,6 +372,32 @@ bool IsHittingBottomButton()
         skipButton.onClick.AddListener(OnSkipButtonClicked);
         saveButton.onClick.AddListener(OnSaveButtonClicked);
         loadButton.onClick.AddListener(OnLoadButtonClicked);
+        // setting.onClick.AddListener(OnSettingButtonClicked);
+        // history.onClick.AddListener(OnHistoryButtonClicked);
+        home.onClick.AddListener(OnHomeButtonClicked);
+        close.onClick.AddListener(OnCloseButtonClicked);
+    }
+
+    private void OnCloseButtonClicked()
+    {
+       CloseUI();
+    }
+
+    private void CloseUI()
+    {
+        dialoguePanel.SetActive(false);
+        BottomButtonPanel.SetActive(false);
+    }
+    private void OpenUI()
+    {
+        dialoguePanel.SetActive(true);
+        BottomButtonPanel.SetActive(true);
+    }
+
+    private void OnHomeButtonClicked()
+    {
+        gamePanel.SetActive(false);
+        MenuManager.Instance.mainMenuPanel.SetActive(true);
     }
 
     private void OnSaveButtonClicked()
