@@ -7,6 +7,8 @@ using UnityEngine.UI;
 using DG.Tweening;
 using System.Collections;
 using static Constants;
+using System;
+using UnityEngine.EventSystems;
 public class VMManager : MonoBehaviour
 {
     private string storyPath = Constants.Story_Path+ Constants.Default_Story_File + Constants.Story_Extension;
@@ -27,6 +29,8 @@ public class VMManager : MonoBehaviour
     public GameObject buttomButton;
     public Button autoPlayButton;
     public Button skipButton;
+    public Button saveButton;
+    public Button loadButton;
     private bool isSkipMode = false;
     private bool isAutoPlay = false;
     private int maxReachedLineIndex; 
@@ -41,6 +45,8 @@ void Start()
     // Update is called once per frame
     void Update()
     {
+          if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        return;
         if (Input.GetMouseButtonDown(0))
         {
              if(!IsHittingBottomButton())
@@ -335,6 +341,18 @@ bool IsHittingBottomButton()
     void BottomButtonAddListener()
     {
        autoPlayButton.onClick.AddListener(OnAutoButtonClicked);
-       skipButton.onClick.AddListener(OnSkipButtonClicked);
+        skipButton.onClick.AddListener(OnSkipButtonClicked);
+        saveButton.onClick.AddListener(OnSaveButtonClicked);
+        loadButton.onClick.AddListener(OnLoadButtonClicked);
     }
-}
+
+    private void OnSaveButtonClicked()
+    {
+       SaveLoadManager.Instance.ShowSaveLoadPanel(true); // Show the save panel
+    }
+
+    private void OnLoadButtonClicked()
+    {
+        SaveLoadManager.Instance.ShowSaveLoadPanel(false); // Show the load panel
+    }
+    }
