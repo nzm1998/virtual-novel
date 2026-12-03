@@ -18,5 +18,5 @@ public class Constants : MonoBehaviour
     public static int Duration = 1;
     public static string Choice = "choice";
     public static string EndofStory = "End of story";
-    public static float waitingTime = 0.2f;
+    public static float waitingTime = 2f;
 }

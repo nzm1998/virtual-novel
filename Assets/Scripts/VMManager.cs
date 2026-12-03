@@ -263,9 +263,9 @@ bool IsHittingBottomButton()
         {
             if (!typewritterEffect.IsTyping())
             {
-            DisplayNextLine();
-            yield return new WaitForSeconds(Constants.waitingTime); 
+            DisplayNextLine();      
             }
+              yield return new WaitForSeconds(Constants.waitingTime);
         }
     }
 
