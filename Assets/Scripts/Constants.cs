@@ -6,7 +6,7 @@ public class Constants : MonoBehaviour
     public static string Default_Story_File = "1";
     public static string Story_Extension = ".xlsx";
     public static float typingSpeed = 0.05f; // Adjust the typing speed as needed
-
+    public static float skipModeTypingSpeed = 0.01f; // Adjust the typing speed for skip mode as needed
     public static string Image_Path = "image/";
     public static string Audio_Path = "audio/";
     public static string BackgroundImage_Path = "background_image/";

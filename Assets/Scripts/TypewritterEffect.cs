@@ -5,7 +5,7 @@ using System.Collections;
 
 public class TypewritterEffect : MonoBehaviour
 {
-private float typingSpeed = Constants.typingSpeed; 
+public float typingSpeed = Constants.typingSpeed; 
 public TextMeshProUGUI textMeshPro;
 public Coroutine typingCoroutine;
 public bool isTyping = false;

@@ -26,11 +26,17 @@ public class VMManager : MonoBehaviour
     public Button choiceButton2;
     public GameObject buttomButton;
     public Button autoPlayButton;
+    public Button skipButton;
+    private bool isSkipMode = false;
     private bool isAutoPlay = false;
+    private int maxReachedLineIndex; 
+    private string currentStoryFileName;
+    private Dictionary<string,int>maxReachedLineIndexDict = new Dictionary<string,int>();
 
 void Start()
     {
-  initAndLoadStory(Constants.Default_Story_File);
+        initAndLoadStory(Constants.Default_Story_File);
+        BottomButtonAddListener();
     }
     // Update is called once per frame
     void Update()
@@ -57,10 +63,10 @@ void Start()
         character2Image.gameObject.SetActive(false);
         choicePanel.SetActive(false);
         currentLineIndex = 0;
-        autoPlayButton.onClick.AddListener(OnAutoButtonClicked);
     }
     void LoadStoryFromFile(string storyFileName)
     {
+        currentStoryFileName = storyFileName;
         var path = Constants.Story_Path + storyFileName + Constants.Story_Extension;
         storyData = ExcelReader.ReadExcel(path); // Implement the logic to load the story from the specified file path
 
@@ -68,12 +74,31 @@ void Start()
         {
             Debug.LogError("Failed to load story data from file: " + path);
         }  // You can use Unity's file I/O methods or any other method to read the file
+        if (maxReachedLineIndexDict.ContainsKey(storyFileName))
+        {
+            maxReachedLineIndex = maxReachedLineIndexDict[storyFileName];
+        }
+        else
+        {
+            maxReachedLineIndex = 0;
+            maxReachedLineIndexDict[storyFileName] = maxReachedLineIndex;
+        }
     }
     void DisplayNextLine()
     {
-       if(currentLineIndex==storyData.Count-1)
+       if(currentLineIndex > maxReachedLineIndex)
         {
-           if(storyData[currentLineIndex].CharacterName==Constants.EndofStory)
+            maxReachedLineIndex = currentLineIndex;
+            maxReachedLineIndexDict[currentStoryFileName] = maxReachedLineIndex;
+        }
+       if (currentLineIndex == storyData.Count - 1)
+        {
+           if(isAutoPlay)
+            {
+                isAutoPlay = false;
+                autoPlayButton.GetComponentInChildren<TextMeshProUGUI>().text = "auto播放";
+            }
+           if (storyData[currentLineIndex].CharacterName == Constants.EndofStory)
             {
                 Debug.Log("End of story reached.");
                 return;
@@ -257,16 +282,59 @@ bool IsHittingBottomButton()
             autoPlayButton.GetComponentInChildren<TextMeshProUGUI>().text = "auto播放";
         }
     }
+    void OnSkipButtonClicked()
+    {
+      
+        if (!isSkipMode&&CanSkip())
+        {
+            StartSkip();
+        }
+        else if (isSkipMode)
+        {
+            StopCoroutine(SkipModeCoroutine());
+            EndSkip();
+        }
+    }
+    bool CanSkip()
+    {
+        return currentLineIndex < maxReachedLineIndex; // Check if there are more lines to skip
+    }
+    void StartSkip()
+    {
+        isSkipMode = true;
+        skipButton.GetComponentInChildren<TextMeshProUGUI>().text = "停止跳过";
+        typewritterEffect.typingSpeed = Constants.skipModeTypingSpeed; // Set the typing speed for skip mode
+        StartCoroutine(SkipModeCoroutine());
+    }
+    private IEnumerator SkipModeCoroutine()
+    {
+        while (isSkipMode && currentLineIndex < maxReachedLineIndex)
+        {
+            DisplayNextLine();
+            yield return new WaitForSeconds(0.2f); // Wait for the skip mode typing speed before displaying the next line
+        }
+        EndSkip(); // End skip mode when there are no more lines to skip
+    }
+    void EndSkip()
+    {
+        isSkipMode = false;
+        skipButton.GetComponentInChildren<TextMeshProUGUI>().text = "跳过";
+        typewritterEffect.typingSpeed = Constants.typingSpeed; // Reset the typing speed to normal
+    }
     private IEnumerator AutoPlayCoroutine()
     {
         while (isAutoPlay)
         {
             if (!typewritterEffect.IsTyping())
             {
-            DisplayNextLine();      
+            DisplayNextLine();
             }
               yield return new WaitForSeconds(Constants.waitingTime);
         }
     }
-
+    void BottomButtonAddListener()
+    {
+       autoPlayButton.onClick.AddListener(OnAutoButtonClicked);
+       skipButton.onClick.AddListener(OnSkipButtonClicked);
+    }
 }
