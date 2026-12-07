@@ -11,7 +11,7 @@ public class MenuManager : MonoBehaviour
     public Button settingsButton;
     public Button exitButton;
     public Button continueButton;
-    private bool hasStarted = false; // Flag to check if continue is available
+    private bool hasStarted = false; 
     public static MenuManager Instance { get; private set; }
     void Awake()
     {

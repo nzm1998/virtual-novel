@@ -9,12 +9,14 @@ public float typingSpeed = Constants.typingSpeed;
 public TextMeshProUGUI textMeshPro;
 public Coroutine typingCoroutine;
 public bool isTyping = false;
+private string fullText;
 public void StartTyping(string textToType)
         {
        if (typingCoroutine != null)
         {
             StopCoroutine(typingCoroutine);
         }
+       fullText=textToType;
         typingCoroutine = StartCoroutine(TypeText(textToType)); 
     }
     IEnumerator TypeText(string textToType)
@@ -35,7 +37,7 @@ public void StartTyping(string textToType)
         {
             StopCoroutine(typingCoroutine);
         }
-        textMeshPro.text = textMeshPro.text; // Display the full text immediately
+        textMeshPro.text = fullText; // Display the full text immediately
         isTyping = false;
     }
     public bool IsTyping()

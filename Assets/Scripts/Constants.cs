@@ -19,4 +19,6 @@ public class Constants : MonoBehaviour
     public static string Choice = "choice";
     public static string EndofStory = "End of story";
     public static float waitingTime = 2f;
+    public static string Save_Path = "saved";
+    public static string Save_Extension=".json";
 }

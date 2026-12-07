@@ -9,6 +9,8 @@ using System.Collections;
 using static Constants;
 using System;
 using UnityEngine.EventSystems;
+using Newtonsoft.Json;
+using UnityEditor.Overlays;
 public class VMManager : MonoBehaviour
 {
     private string storyPath = Constants.Story_Path+ Constants.Default_Story_File + Constants.Story_Extension;
@@ -42,6 +44,10 @@ public class VMManager : MonoBehaviour
     public Button close;
     public GameObject dialoguePanel;
     public GameObject BottomButtonPanel;
+    public ScreenShotter screenShotter;
+    private string saveFloderPath;
+    private byte[] screenShotData;
+    private string currentSpeakingContent;
 
     private Dictionary<string,int>maxReachedLineIndexDict = new Dictionary<string,int>();
 
@@ -61,7 +67,18 @@ public class VMManager : MonoBehaviour
     {
         BottomButtonAddListener();
         gamePanel.SetActive(false);
+        InitSaveFolder();
     }
+
+    private void InitSaveFolder()
+    {
+      saveFloderPath = Path.Combine(Application.persistentDataPath, Constants.Save_Path);
+        if (!Directory.Exists(saveFloderPath))
+        {
+            Directory.CreateDirectory(saveFloderPath);
+        }
+    }
+
     public void StartGame()
     {
         initAndLoadStory(Constants.Default_Story_File);
@@ -162,9 +179,10 @@ public class VMManager : MonoBehaviour
     {
         var currentContent = storyData[currentLineIndex];
         currentLineIndex++;
+        currentSpeakingContent = currentContent.DialogueLine;
         characterNameText.text = currentContent.CharacterName;
         dialogueLineText.text = currentContent.DialogueLine;
-        typewritterEffect.StartTyping(currentContent.DialogueLine);
+        typewritterEffect.StartTyping(currentSpeakingContent);
         if(currentContent.avatarImagePath != null && currentContent.avatarImagePath != "")
         {
             UpdateImage(currentContent.avatarImagePath);
@@ -301,7 +319,7 @@ void HandleCharacterAction(Image characterImage, string action, string xPosition
 bool IsHittingBottomButton()
     {
         // Check if the mouse click is over the bottom button
-        return RectTransformUtility.RectangleContainsScreenPoint(buttomButton.GetComponent<RectTransform>(), Input.mousePosition);
+        return RectTransformUtility.RectangleContainsScreenPoint(buttomButton.GetComponent<RectTransform>(), Input.mousePosition, Camera.main);
     }
     void OnAutoButtonClicked()
     {
@@ -402,11 +420,37 @@ bool IsHittingBottomButton()
 
     private void OnSaveButtonClicked()
     {
-       SaveLoadManager.Instance.ShowSaveLoadPanel(true); // Show the save panel
+        CloseUI();
+        Texture2D screenshot = screenShotter.CaptureScreenShot();
+        screenShotData=screenshot.EncodeToPNG();
+       SaveLoadManager.Instance.ShowSavePanel(SaveGame); // Show the save panel
+    }
+
+    private void SaveGame(int slotIndex)
+    {
+        var saveData = new SaveData
+        {
+            currentSpeakingContent = currentSpeakingContent,
+            screenshotData=screenShotData
+            
+        };
+        string savePath = Path.Combine(saveFloderPath, slotIndex + Constants.Save_Extension);
+        string json = JsonConvert.SerializeObject(saveData, Formatting.Indented);
+        File.WriteAllText(savePath,json);
+    }
+    public class SaveData
+    {
+        public string currentSpeakingContent;
+        public byte[] screenshotData;
     }
 
     private void OnLoadButtonClicked()
     {
-        SaveLoadManager.Instance.ShowSaveLoadPanel(false); // Show the load panel
+        SaveLoadManager.Instance.ShowLoadPanel(LoadGame); // Show the load panel
+    }
+    void LoadGame(int slotIndex)
+    
+    {
+        
     }
     }

@@ -1,7 +1,12 @@
 using System;
 using TMPro;
+using Unity.Burst.CompilerServices;
 using UnityEngine;
 using UnityEngine.UI;
+using Newtonsoft.Json;
+using System.IO;
+using UnityEditor.Overlays;
+
 
 public class SaveLoadManager : MonoBehaviour
 {
@@ -13,8 +18,9 @@ public class SaveLoadManager : MonoBehaviour
     public Button backButton;
     private bool isSave;
     private int currentPage = 0;
-    private int slotsPerPage = 0;
-    private int totalSlots = 0;
+    private int slotsPerPage = 4;
+    private int totalSlots = 12;
+    private System.Action<int> currentAction;
     public static SaveLoadManager Instance { get; private set; }
     void Awake()
     {
@@ -41,8 +47,7 @@ public class SaveLoadManager : MonoBehaviour
        if (currentPage > 0)
         {
             currentPage--;
-            UpdateSaveLoadButtons();
-            LoadSaveSlots();
+            UpdateUI();
         }
     }
 
@@ -51,8 +56,7 @@ public class SaveLoadManager : MonoBehaviour
         if ((currentPage + 1) * slotsPerPage < totalSlots)
         {
             currentPage++;
-            UpdateSaveLoadButtons();
-            LoadSaveSlots();
+            UpdateUI();
         }
     }
 
@@ -66,41 +70,100 @@ public class SaveLoadManager : MonoBehaviour
     {
         
     }
-    public void ShowSaveLoadPanel(bool isSave)
+    public void ShowSavePanel(System.Action<int> saveAction)
     {
-        this.isSave = isSave;
+        isSave = true;
+        currentAction = saveAction;
         saveLoadPanel.SetActive(true);
-        saveTitleText.text = isSave ? "保存游戏" : "读取游戏";
-        UpdateSaveLoadButtons();
-        saveLoadPanel.SetActive(true);
+        saveTitleText.text = "保存游戏";
+        UpdateUI();
         LoadSaveSlots();
     }
 
+    public void ShowLoadPanel(System.Action<int> loadAction)
+    {
+        isSave = false;
+        currentAction = loadAction;
+        saveLoadPanel.SetActive(true);
+        saveTitleText.text = "加载游戏";
+        UpdateUI();
+    }
     private void LoadSaveSlots()
     {
 
     }
 
-    void UpdateSaveLoadButtons()
+    void UpdateUI()
     {
         for(int i = 0; i < slotsPerPage; i++)
         {
             int slotIndex = currentPage * slotsPerPage + i;
             if (slotIndex < totalSlots)
             {
-                saveButtons[i].interactable = true;
-                saveButtons[i].gameObject.SetActive(true);
-                var textComponent = saveButtons[i].GetComponentsInChildren<TextMeshProUGUI>();
-                textComponent[0].text = null;
-                textComponent[1].text = $"存档 {slotIndex + 1}";
-                saveButtons[i].GetComponentInChildren<RawImage>().texture = null;
+                UpdateSaveLoadButtons(saveButtons[i], slotIndex);
+                LoadStoryAndScreenshot(saveButtons[i],slotIndex);
+
             }
             else
             {
-                saveButtons[i].interactable = false;
                saveButtons[i].gameObject.SetActive(false);
             }
         }
 
+    }
+    void UpdateSaveLoadButtons(Button button, int slotIndex)
+    {
+       button.interactable = true;
+       button.gameObject.SetActive(true);
+        string savePath = GenerateDataPath(slotIndex);
+        var fileExists = File.Exists(savePath);
+        if  (!isSave  && !fileExists)
+        {
+            button.interactable=false;
+        }
+       var text = button.GetComponentsInChildren<TextMeshProUGUI>();
+            text[0].text = null;
+            text[1].text=slotIndex.ToString()+"empty";
+        button.GetComponentInChildren<RawImage>().texture = null;
+        button.onClick.RemoveAllListeners();
+        button.onClick.AddListener(()=>OnButtonClicked(button,slotIndex));
+    }
+
+    private void OnButtonClicked(Button button, int slotIndex)
+    {
+        currentAction?.Invoke(slotIndex);
+        if  (isSave)
+        {
+            LoadStoryAndScreenshot(button,slotIndex);
+        }
+    }
+
+    private string GenerateDataPath(int index)
+    {
+        return Path.Combine(Application.persistentDataPath,Constants.Save_Path,index+Constants.Save_Extension);
+    }
+
+    void LoadStoryAndScreenshot(Button button,int slotIndex)
+    {
+        var savePath = GenerateDataPath(slotIndex);
+
+        if (File.Exists(savePath))
+        {
+            string jsonData = File.ReadAllText(savePath);
+         var saveData = JsonConvert.DeserializeObject<VMManager.SaveData>(jsonData);
+                if (saveData.screenshotData!=null)
+                {
+                Texture2D screenshot = new Texture2D(2, 2);
+                screenshot.LoadImage(saveData.screenshotData);
+                button.GetComponentInChildren<RawImage>().texture=screenshot;
+            }
+            if (saveData.currentSpeakingContent != null)
+            {
+                var textComponts = button.GetComponentsInChildren<TextMeshProUGUI>();
+                textComponts[0].text = saveData.currentSpeakingContent;
+                textComponts[1].text = File.GetLastWriteTime(savePath).ToString("G");
+            }
+        }
+    
     }
 }
