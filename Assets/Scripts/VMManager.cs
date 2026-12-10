@@ -11,6 +11,7 @@ using System;
 using UnityEngine.EventSystems;
 using Newtonsoft.Json;
 using UnityEditor.Overlays;
+using Unity.VisualScripting;
 public class VMManager : MonoBehaviour
 {
     private string storyPath = Constants.Story_Path+ Constants.Default_Story_File + Constants.Story_Extension;
@@ -45,9 +46,14 @@ public class VMManager : MonoBehaviour
     public GameObject dialoguePanel;
     public GameObject BottomButtonPanel;
     public ScreenShotter screenShotter;
-    private string saveFloderPath;
+    private string saveFolderPath;
     private byte[] screenShotData;
     private string currentSpeakingContent;
+    private readonly string defaultStoryFileName = Constants.Default_Story_File;
+    private readonly int defaultStartLine = 0;
+    private bool isSkip = false;
+    private bool isLoad = false;
+    
 
     private Dictionary<string,int>maxReachedLineIndexDict = new Dictionary<string,int>();
 
@@ -72,16 +78,16 @@ public class VMManager : MonoBehaviour
 
     private void InitSaveFolder()
     {
-      saveFloderPath = Path.Combine(Application.persistentDataPath, Constants.Save_Path);
-        if (!Directory.Exists(saveFloderPath))
+      saveFolderPath = Path.Combine(Application.persistentDataPath, Constants.Save_Path);
+        if (!Directory.Exists(saveFolderPath))
         {
-            Directory.CreateDirectory(saveFloderPath);
+            Directory.CreateDirectory(saveFolderPath);
         }
     }
 
     public void StartGame()
     {
-        initAndLoadStory(Constants.Default_Story_File);
+        initAndLoadStory(defaultStoryFileName,defaultStartLine);
     }
     // Update is called once per frame
     void Update()
@@ -100,20 +106,47 @@ public class VMManager : MonoBehaviour
             } 
         }
     }
-    void initAndLoadStory(string storyFileName)
+    void initAndLoadStory(string storyFileName,int lineNumber)
     {
-        init();
+        init(lineNumber);
         LoadStoryFromFile(storyFileName);
+        if  (isLoad)
+        {
+            RecoverLastBackgroundAndAction();
+            isLoad=false;
+        }
         DisplayNextLine();
     }
-    void init()
+
+    private void RecoverLastBackgroundAndAction()
+    {
+        var data = storyData[currentLineIndex];
+        if (data.lastBackgroundImage != null && data.lastBackgroundImage != "")
+        {
+            UpdateBackgroundImage(data.lastBackgroundImage);
+        }
+         if (data.lastBackgroundMusic != null && data.lastBackgroundMusic != "")
+        {
+            UpdateBackgroundAudio(data.lastBackgroundImage);
+        }
+        if (data.Character1Action != "appearAt" && data.Character1ImagePath != null && data.Character1ImagePath != "")
+        {
+            HandleCharacterAction("apperaAt",data.Character1ImagePath,character1Image,data.lastCoordinateX1);
+        }
+         if (data.Character2Action != "appearAt" && data.Character2ImagePath != null && data.Character2ImagePath != "")
+        {
+            HandleCharacterAction("apperaAt",data.Character2ImagePath,character2Image,data.lastCoordinateX2);
+        }
+    }
+
+    void init(int lineNumber)
     {
        image.gameObject.SetActive(false);
        backgroundImage.gameObject.SetActive(false);
        character1Image.gameObject.SetActive(false);
         character2Image.gameObject.SetActive(false);
         choicePanel.SetActive(false);
-        currentLineIndex = 0;
+        currentLineIndex = lineNumber;
     }
     void LoadStoryFromFile(string storyFileName)
     {
@@ -209,11 +242,11 @@ public class VMManager : MonoBehaviour
         }
         if(currentContent.Character1Action != null && currentContent.Character1Action != "")
         {
-            HandleCharacterAction(character1Image, currentContent.Character1Action, currentContent.X1, currentContent.Character1ImagePath);
+            HandleCharacterAction(currentContent.Character1Action, currentContent.Character1ImagePath,character1Image, currentContent.X1);
         }
         if(currentContent.Character2Action != null && currentContent.Character2Action != "")
         {
-            HandleCharacterAction(character2Image, currentContent.Character2Action, currentContent.X2, currentContent.Character2ImagePath);
+            HandleCharacterAction(currentContent.Character2Action, currentContent.Character2ImagePath,character2Image, currentContent.X2);
         }
     }
     void UpdateImage(string imagePath)
@@ -272,15 +305,16 @@ public class VMManager : MonoBehaviour
             Debug.LogError("Failed to load background audio clip from path: " + audioPath);
         }
 }
-void HandleCharacterAction(Image characterImage, string action, string xPosition, string imagePath)
+void HandleCharacterAction(string action,string imageFileName,Image characterImage, string xPosition)
     {
         if (action == Constants.Appear_At)
         {
-            UpdateCharacterImage(characterImage, imagePath);
+            string imagePath = Constants.CharacterImage_Path+imageFileName;
+            UpdateCharacterImage(imagePath,characterImage);
             float xPos = float.Parse(xPosition);
             characterImage.rectTransform.anchoredPosition = new Vector2(xPos, characterImage.rectTransform.anchoredPosition.y);
             characterImage.gameObject.SetActive(true);
-            characterImage.DOFade(1f, Constants.Duration).From(0f); // Fade in the character image
+            characterImage.DOFade(1f, (isLoad?0:Constants.Duration)).From(0f); // Fade in the character image
         }
         else if (action == Constants.Disappear)
         {
@@ -292,10 +326,9 @@ void HandleCharacterAction(Image characterImage, string action, string xPosition
             characterImage.rectTransform.DOAnchorPosX(xPos, Constants.Duration);
         }
     }
-    void UpdateCharacterImage(Image characterImage, string imagePath)
+    void UpdateCharacterImage(string imagePath,Image characterImage)
     {
-        string imageFilePath = Constants.CharacterImage_Path + imagePath;
-        Sprite sprite = Resources.Load<Sprite>(imageFilePath);
+        Sprite sprite = Resources.Load<Sprite>(imagePath);
         if (sprite != null)
         {
             characterImage.sprite = sprite;
@@ -312,9 +345,9 @@ void HandleCharacterAction(Image characterImage, string action, string xPosition
         choiceButton1.onClick.RemoveAllListeners();
         choiceButton2.onClick.RemoveAllListeners();
         choiceButton1.GetComponentInChildren<TextMeshProUGUI>().text = currentContent.DialogueLine; // Assuming the dialogue line contains the text for choice 1
-        choiceButton1.onClick.AddListener(() => initAndLoadStory(currentContent.avatarImagePath)); // Assuming Character1ImagePath contains the story file name for choice 1
+        choiceButton1.onClick.AddListener(() => initAndLoadStory(currentContent.avatarImagePath,defaultStartLine)); // Assuming Character1ImagePath contains the story file name for choice 1
         choiceButton2.GetComponentInChildren<TextMeshProUGUI>().text = currentContent.audioFilePath; // Assuming the audio file path contains the text for choice 2
-        choiceButton2.onClick.AddListener(() => initAndLoadStory(currentContent.BackgroundImagePath)); // Assuming BackgroundImagePath contains the story file name for choice 2
+        choiceButton2.onClick.AddListener(() => initAndLoadStory(currentContent.BackgroundImagePath,defaultStartLine)); // Assuming BackgroundImagePath contains the story file name for choice 2
 }
 bool IsHittingBottomButton()
     {
@@ -430,27 +463,43 @@ bool IsHittingBottomButton()
     {
         var saveData = new SaveData
         {
-            currentSpeakingContent = currentSpeakingContent,
-            screenshotData=screenShotData
-            
+            savedStoryFileName=currentStoryFileName,
+            savedLine=currentLineIndex,
+            savedSpeakingContent = currentSpeakingContent,
+            savedScreenshotData=screenShotData
         };
-        string savePath = Path.Combine(saveFloderPath, slotIndex + Constants.Save_Extension);
+        string savePath = Path.Combine(saveFolderPath, slotIndex + Constants.Save_Extension);
         string json = JsonConvert.SerializeObject(saveData, Formatting.Indented);
         File.WriteAllText(savePath,json);
     }
     public class SaveData
     {
-        public string currentSpeakingContent;
-        public byte[] screenshotData;
+        public string savedStoryFileName;
+        public int savedLine;
+        public string savedSpeakingContent;
+        public byte[] savedScreenshotData;
     }
 
     private void OnLoadButtonClicked()
     {
-        SaveLoadManager.Instance.ShowLoadPanel(LoadGame); // Show the load panel
+        ShowLoadPanel(null);
     }
     void LoadGame(int slotIndex)
     
     {
-        
+        string savePath = Path.Combine(saveFolderPath, slotIndex + Constants.Save_Extension);
+        if (File.Exists(savePath))
+        {
+            isLoad = true;
+            string json = File.ReadAllText(savePath);
+            var saveData = JsonConvert.DeserializeObject<SaveData>(json);
+            var lineNumber = saveData.savedLine - 1;
+            initAndLoadStory(saveData.savedStoryFileName,lineNumber);
+        }
     }
+
+    public void ShowLoadPanel(Action action)
+    {
+     SaveLoadManager.Instance.ShowLoadPanel(LoadGame,action);
     }
+}

@@ -32,18 +32,28 @@ public class MenuManager : MonoBehaviour
     private void AddButtonListeners()
     {
         startButton.onClick.AddListener(OnStartButtonClicked);
-        // loadButton.onClick.AddListener(OnLoadButtonClicked);
+        loadButton.onClick.AddListener(OnLoadButtonClicked);
         // settingsButton.onClick.AddListener(OnSettingsButtonClicked);
         // exitButton.onClick.AddListener(OnExitButtonClicked);
         continueButton.onClick.AddListener(OnContinueButtonClicked);
+    }
+
+    private void OnLoadButtonClicked()
+    {
+       VMManager.Instance.ShowLoadPanel(ShowGamePanel);
+    }
+    private void ShowGamePanel()
+    
+    {
+        mainMenuPanel.SetActive(false);
+        VMManager.Instance.gamePanel.SetActive(true);
     }
 
     private void OnStartButtonClicked()
     {
 hasStarted = true; 
 VMManager.Instance.StartGame();
-mainMenuPanel.SetActive(false); 
-VMManager.Instance.gamePanel.SetActive(true); 
+ShowGamePanel();
 
     }
 
@@ -51,8 +61,7 @@ VMManager.Instance.gamePanel.SetActive(true);
     {
 if(hasStarted)
         {
-            mainMenuPanel.SetActive(false); 
-            VMManager.Instance.gamePanel.SetActive(true); 
+ShowGamePanel();
         }
     }
 }

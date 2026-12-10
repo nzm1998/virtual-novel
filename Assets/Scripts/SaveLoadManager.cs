@@ -21,6 +21,7 @@ public class SaveLoadManager : MonoBehaviour
     private int slotsPerPage = 4;
     private int totalSlots = 12;
     private System.Action<int> currentAction;
+    private System.Action menuAction;
     public static SaveLoadManager Instance { get; private set; }
     void Awake()
     {
@@ -80,10 +81,11 @@ public class SaveLoadManager : MonoBehaviour
         LoadSaveSlots();
     }
 
-    public void ShowLoadPanel(System.Action<int> loadAction)
+    public void ShowLoadPanel(System.Action<int> loadAction,System.Action menuAction)
     {
         isSave = false;
         currentAction = loadAction;
+        this.menuAction=menuAction;
         saveLoadPanel.SetActive(true);
         saveTitleText.text = "加载游戏";
         UpdateUI();
@@ -131,11 +133,21 @@ public class SaveLoadManager : MonoBehaviour
 
     private void OnButtonClicked(Button button, int slotIndex)
     {
+        menuAction?.Invoke();
         currentAction?.Invoke(slotIndex);
         if  (isSave)
         {
             LoadStoryAndScreenshot(button,slotIndex);
         }
+        else
+        {
+            GoBack();
+        }
+    }
+
+    private void GoBack()
+    {
+       saveLoadPanel.SetActive(false);
     }
 
     private string GenerateDataPath(int index)
@@ -151,16 +163,16 @@ public class SaveLoadManager : MonoBehaviour
         {
             string jsonData = File.ReadAllText(savePath);
          var saveData = JsonConvert.DeserializeObject<VMManager.SaveData>(jsonData);
-                if (saveData.screenshotData!=null)
+                if (saveData.savedScreenshotData!=null)
                 {
                 Texture2D screenshot = new Texture2D(2, 2);
-                screenshot.LoadImage(saveData.screenshotData);
+                screenshot.LoadImage(saveData.savedScreenshotData);
                 button.GetComponentInChildren<RawImage>().texture=screenshot;
             }
-            if (saveData.currentSpeakingContent != null)
+            if (saveData.savedSpeakingContent != null)
             {
                 var textComponts = button.GetComponentsInChildren<TextMeshProUGUI>();
-                textComponts[0].text = saveData.currentSpeakingContent;
+                textComponts[0].text = saveData.savedSpeakingContent;
                 textComponts[1].text = File.GetLastWriteTime(savePath).ToString("G");
             }
         }

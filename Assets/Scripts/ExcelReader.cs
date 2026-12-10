@@ -17,6 +17,10 @@ public class ExcelReader : MonoBehaviour
         public string Character1ImagePath;
         public string Character2Action;
         public string X2;
+        public string lastBackgroundImage;
+        public string lastBackgroundMusic;
+        public string lastCoordinateX1;
+        public string lastCoordinateX2;
         public string Character2ImagePath;
     }
   public static List<ExcelData> ReadExcel(string filePath)
@@ -44,7 +48,11 @@ public class ExcelReader : MonoBehaviour
                         Character1ImagePath = reader.IsDBNull(8) ? string.Empty : reader.GetValue(8)?.ToString(),
                         Character2Action = reader.IsDBNull(9) ? string.Empty : reader.GetValue(9)?.ToString(),
                         X2 = reader.IsDBNull(10) ? string.Empty : reader.GetValue(10)?.ToString(),
-                        Character2ImagePath = reader.IsDBNull(11) ? string.Empty : reader.GetValue(11)?.ToString()
+                        Character2ImagePath = reader.IsDBNull(11) ? string.Empty : reader.GetValue(11)?.ToString(),
+                        lastBackgroundImage = reader.IsDBNull(12) ? string.Empty : reader.GetValue(12)?.ToString(),
+                        lastBackgroundMusic = reader.IsDBNull(13) ? string.Empty : reader.GetValue(13)?.ToString(),
+                        lastCoordinateX1 = reader.IsDBNull(14) ? string.Empty : reader.GetValue(14)?.ToString(),
+                        lastCoordinateX2=reader.IsDBNull(15)?string.Empty:reader.GetValue(15)?.ToString()
                     };
                     excelDataList.Add(data);
                 }
