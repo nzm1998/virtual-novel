@@ -53,9 +53,8 @@ public class VMManager : MonoBehaviour
     private readonly int defaultStartLine = 0;
     private bool isSkip = false;
     private bool isLoad = false;
-    
-
-    private Dictionary<string,int>maxReachedLineIndexDict = new Dictionary<string,int>();
+    private Dictionary<string, int> maxReachedLineIndexDict = new Dictionary<string, int>();
+    private LinkedList<string> historyRecord=new LinkedList<string>();
 
     public static VMManager Instance { get; private set; }
     void Awake()
@@ -94,7 +93,9 @@ public class VMManager : MonoBehaviour
     {
           if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
               return;
-        if (Input.GetMouseButtonDown(0)&&gamePanel.activeSelf)
+        if ((Input.GetMouseButtonDown(0)||Input.GetKeyDown(KeyCode.Space))&& gamePanel.activeSelf && !MenuManager.Instance.mainMenuPanel.activeSelf
+        && !SaveLoadManager.Instance.saveLoadPanel.activeSelf
+        &&!HistoryManager.Instance.histroyScrollView.activeSelf)
         {
             if(!dialoguePanel.activeSelf)
             {
@@ -103,9 +104,41 @@ public class VMManager : MonoBehaviour
              if (!IsHittingBottomButton())
                 {
                 DisplayNextLine();
-            } 
+            }
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (dialoguePanel.activeSelf)
+                {
+                    CloseUI();
+                }
+                else
+                {
+                    OpenUI();
+                }
+            }
+            if (Input.GetKeyDown(KeyCode.LeftControl) || Input.GetKeyDown(KeyCode.RightControl))
+            {
+                Debug.Log("按下crtl");
+                CrtlSkip();
+            }
+        }
+       
+    }
+
+    private void CrtlSkip()
+    {
+        typingSpeed = Constants.skipModeTypingSpeed;
+        StartCoroutine(SkipWhilePressingCrtl());
+    }
+    private IEnumerator SkipWhilePressingCrtl()
+    {
+        while(Input.GetKeyDown(KeyCode.LeftControl) || Input.GetKeyDown(KeyCode.RightControl))
+        {
+            DisplayNextLine();
+            yield return new WaitForSeconds(Constants.waitingTime);
         }
     }
+
     void initAndLoadStory(string storyFileName,int lineNumber)
     {
         init(lineNumber);
@@ -216,6 +249,7 @@ public class VMManager : MonoBehaviour
         characterNameText.text = currentContent.CharacterName;
         dialogueLineText.text = currentContent.DialogueLine;
         typewritterEffect.StartTyping(currentSpeakingContent);
+        RecordHistory(characterNameText.text,currentSpeakingContent);
         if(currentContent.avatarImagePath != null && currentContent.avatarImagePath != "")
         {
             UpdateImage(currentContent.avatarImagePath);
@@ -424,9 +458,23 @@ bool IsHittingBottomButton()
         saveButton.onClick.AddListener(OnSaveButtonClicked);
         loadButton.onClick.AddListener(OnLoadButtonClicked);
         // setting.onClick.AddListener(OnSettingButtonClicked);
-        // history.onClick.AddListener(OnHistoryButtonClicked);
+        history.onClick.AddListener(OnHistoryButtonClicked);
         home.onClick.AddListener(OnHomeButtonClicked);
         close.onClick.AddListener(OnCloseButtonClicked);
+    }
+
+    private void OnHistoryButtonClicked()
+    {
+       HistoryManager.Instance.ShowHistory(historyRecord);
+    }
+    void RecordHistory(string speaker,string content)
+    {
+        string recordHistory = speaker + ":" + content;
+        if (historyRecord.Count >= 50)
+        {
+            historyRecord.RemoveFirst();
+        }
+        historyRecord.AddLast(recordHistory);
     }
 
     private void OnCloseButtonClicked()
@@ -466,7 +514,8 @@ bool IsHittingBottomButton()
             savedStoryFileName=currentStoryFileName,
             savedLine=currentLineIndex,
             savedSpeakingContent = currentSpeakingContent,
-            savedScreenshotData=screenShotData
+            savedScreenshotData = screenShotData,
+            savedHistoryRecord=historyRecord
         };
         string savePath = Path.Combine(saveFolderPath, slotIndex + Constants.Save_Extension);
         string json = JsonConvert.SerializeObject(saveData, Formatting.Indented);
@@ -478,6 +527,7 @@ bool IsHittingBottomButton()
         public int savedLine;
         public string savedSpeakingContent;
         public byte[] savedScreenshotData;
+        public LinkedList<string> savedHistoryRecord;
     }
 
     private void OnLoadButtonClicked()
@@ -485,7 +535,6 @@ bool IsHittingBottomButton()
         ShowLoadPanel(null);
     }
     void LoadGame(int slotIndex)
-    
     {
         string savePath = Path.Combine(saveFolderPath, slotIndex + Constants.Save_Extension);
         if (File.Exists(savePath))
@@ -493,6 +542,8 @@ bool IsHittingBottomButton()
             isLoad = true;
             string json = File.ReadAllText(savePath);
             var saveData = JsonConvert.DeserializeObject<SaveData>(json);
+            historyRecord = saveData.savedHistoryRecord;
+            historyRecord.RemoveLast();
             var lineNumber = saveData.savedLine - 1;
             initAndLoadStory(saveData.savedStoryFileName,lineNumber);
         }
