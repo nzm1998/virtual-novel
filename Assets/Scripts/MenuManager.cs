@@ -33,9 +33,14 @@ public class MenuManager : MonoBehaviour
     {
         startButton.onClick.AddListener(OnStartButtonClicked);
         loadButton.onClick.AddListener(OnLoadButtonClicked);
-        // settingsButton.onClick.AddListener(OnSettingsButtonClicked);
+        settingsButton.onClick.AddListener(OnSettingsButtonClicked);
         // exitButton.onClick.AddListener(OnExitButtonClicked);
         continueButton.onClick.AddListener(OnContinueButtonClicked);
+    }
+
+    private void OnSettingsButtonClicked()
+    {
+        SettingManager.Instance.ShowSettingPanel();
     }
 
     private void OnLoadButtonClicked()
