@@ -20,5 +20,13 @@ public class Constants : MonoBehaviour
     public static string EndofStory = "End of story";
     public static float waitingTime = 2f;
     public static string Save_Path = "saved";
-    public static string Save_Extension=".json";
+    public static string Save_Extension = ".json";
+    public static string Default_Language = "zh";
+    public static string Language_Path = "languages";
+    public static string Json_Extension = ".json";
+    public static int Default_Language_Index = 0;
+    public static string Chinese = "中文";
+    public static string English = "English";
+    public static string[]Languages={"zh","en"}; 
+    
 }
