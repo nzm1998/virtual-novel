@@ -31,11 +31,16 @@ public class MenuManager : MonoBehaviour
 
     private void AddButtonListeners()
     {
-        startButton.onClick.AddListener(OnStartButtonClicked);
+        startButton.onClick.AddListener(ShowInputPanel);
         loadButton.onClick.AddListener(OnLoadButtonClicked);
         settingsButton.onClick.AddListener(OnSettingsButtonClicked);
         // exitButton.onClick.AddListener(OnExitButtonClicked);
         continueButton.onClick.AddListener(OnContinueButtonClicked);
+    }
+
+    private void ShowInputPanel()
+    {
+      InputManager.Instance.ShowInputPanel();
     }
 
     private void OnSettingsButtonClicked()
@@ -54,7 +59,7 @@ public class MenuManager : MonoBehaviour
         VMManager.Instance.gamePanel.SetActive(true);
     }
 
-    private void OnStartButtonClicked()
+    public void OnStartButtonClicked()
     {
 hasStarted = true; 
 VMManager.Instance.StartGame();

@@ -245,9 +245,10 @@ public class VMManager : MonoBehaviour
     {
         var currentContent = storyData[currentLineIndex];
         currentLineIndex++;
-        currentSpeakingContent = currentContent.DialogueLine;
-        characterNameText.text = currentContent.CharacterName;
-        dialogueLineText.text = currentContent.DialogueLine;
+        string playerName = PlayerData.Instance.playerName;
+        currentSpeakingContent = currentContent.DialogueLine.Replace("[Name]",playerName);
+        characterNameText.text = currentContent.CharacterName.Replace("[Name]",playerName);
+        dialogueLineText.text = currentContent.DialogueLine.Replace("[Name]",playerName);
         typewritterEffect.StartTyping(currentSpeakingContent);
         RecordHistory(characterNameText.text,currentSpeakingContent);
         if(currentContent.avatarImagePath != null && currentContent.avatarImagePath != "")
@@ -515,7 +516,8 @@ bool IsHittingBottomButton()
             savedLine=currentLineIndex,
             savedSpeakingContent = currentSpeakingContent,
             savedScreenshotData = screenShotData,
-            savedHistoryRecord=historyRecord
+            savedHistoryRecord = historyRecord,
+            savedPlayerName=PlayerData.Instance.playerName
         };
         string savePath = Path.Combine(saveFolderPath, slotIndex + Constants.Save_Extension);
         string json = JsonConvert.SerializeObject(saveData, Formatting.Indented);
@@ -528,6 +530,7 @@ bool IsHittingBottomButton()
         public string savedSpeakingContent;
         public byte[] savedScreenshotData;
         public LinkedList<string> savedHistoryRecord;
+        public string savedPlayerName;
     }
 
     private void OnLoadButtonClicked()
@@ -543,6 +546,7 @@ bool IsHittingBottomButton()
             string json = File.ReadAllText(savePath);
             var saveData = JsonConvert.DeserializeObject<SaveData>(json);
             historyRecord = saveData.savedHistoryRecord;
+            PlayerData.Instance.playerName=saveData.savedPlayerName;
             historyRecord.RemoveLast();
             var lineNumber = saveData.savedLine - 1;
             initAndLoadStory(saveData.savedStoryFileName,lineNumber);
