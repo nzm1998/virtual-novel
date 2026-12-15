@@ -12,6 +12,8 @@ using UnityEngine.EventSystems;
 using Newtonsoft.Json;
 using UnityEditor.Overlays;
 using Unity.VisualScripting;
+using System.Linq;
+using UnityEngine.XR;
 public class VMManager : MonoBehaviour
 {
     private string storyPath = Constants.Story_Path+ Constants.Default_Story_File + Constants.Story_Extension;
@@ -26,9 +28,6 @@ public class VMManager : MonoBehaviour
     public AudioSource backgroundAudioSource;
     public Image character1Image;
     public Image character2Image;
-    public GameObject choicePanel;
-    public Button choiceButton1;
-    public Button choiceButton2;
     public GameObject buttomButton;
     public Button autoPlayButton;
     public Button skipButton;
@@ -101,7 +100,7 @@ public class VMManager : MonoBehaviour
             {
                 OpenUI();
             }
-             if (!IsHittingBottomButton())
+             if (!IsHittingBottomButton()&&!ChoiceManager.Instance.choicePanel.activeSelf)
                 {
                 DisplayNextLine();
             }
@@ -178,7 +177,6 @@ public class VMManager : MonoBehaviour
        backgroundImage.gameObject.SetActive(false);
        character1Image.gameObject.SetActive(false);
         character2Image.gameObject.SetActive(false);
-        choicePanel.SetActive(false);
         currentLineIndex = lineNumber;
     }
     void LoadStoryFromFile(string storyFileName)
@@ -376,15 +374,19 @@ void HandleCharacterAction(string action,string imageFileName,Image characterIma
     void ShowChoice()
     {
         var currentContent = storyData[currentLineIndex];
-        choicePanel.SetActive(true);
-        choiceButton1.onClick.RemoveAllListeners();
-        choiceButton2.onClick.RemoveAllListeners();
-        choiceButton1.GetComponentInChildren<TextMeshProUGUI>().text = currentContent.DialogueLine; // Assuming the dialogue line contains the text for choice 1
-        choiceButton1.onClick.AddListener(() => initAndLoadStory(currentContent.avatarImagePath,defaultStartLine)); // Assuming Character1ImagePath contains the story file name for choice 1
-        choiceButton2.GetComponentInChildren<TextMeshProUGUI>().text = currentContent.audioFilePath; // Assuming the audio file path contains the text for choice 2
-        choiceButton2.onClick.AddListener(() => initAndLoadStory(currentContent.BackgroundImagePath,defaultStartLine)); // Assuming BackgroundImagePath contains the story file name for choice 2
+var choices = currentContent.DialogueLine.Split('\n').Select(s => s.Trim()).ToList();
+var actions=currentContent.avatarImagePath.Split('\n').Select(s=>s.Trim()).ToList();
+      ChoiceManager.Instance.ShowChoices(choices,actions,HandleChoice);
 }
-bool IsHittingBottomButton()
+
+    private void HandleChoice(string obj)
+    {
+        currentLineIndex = 0;
+        LoadStoryFromFile(obj);
+        DisplayNextLine();
+    }
+
+    bool IsHittingBottomButton()
     {
         // Check if the mouse click is over the bottom button
         return RectTransformUtility.RectangleContainsScreenPoint(buttomButton.GetComponent<RectTransform>(), Input.mousePosition, Camera.main);
