@@ -9112,6 +9112,7 @@ GameObject:
   - component: {fileID: 1462820556}
   - component: {fileID: 1462820558}
   - component: {fileID: 1462820557}
+  - component: {fileID: 1462820559}
   m_Layer: 5
   m_Name: choicePanel
   m_TagString: Untagged
@@ -9177,6 +9178,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1462820555}
   m_CullTransparentMesh: 1
+--- !u!114 &1462820559
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1462820555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d5a8ce7a8b484de585bca585d4550c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChoiceManager
+  choicePanel: {fileID: 1462820555}
+  choiceButtonPrefab: {fileID: 9025071721945440730, guid: da5a889b6efbc4965b6b21d3ea1ead7f, type: 3}
+  choiceButtonContainer: {fileID: 1427635487}
 --- !u!1 &1507847371
 GameObject:
   m_ObjectHideFlags: 0
