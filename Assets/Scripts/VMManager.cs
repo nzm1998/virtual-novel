@@ -163,11 +163,11 @@ public class VMManager : MonoBehaviour
         }
         if (data.Character1Action != "appearAt" && data.Character1ImagePath != null && data.Character1ImagePath != "")
         {
-            HandleCharacterAction("apperaAt",data.Character1ImagePath,character1Image,data.lastCoordinateX1);
+            HandleCharacterAction("appearAt",data.Character1ImagePath,character1Image,data.lastCoordinateX1);
         }
          if (data.Character2Action != "appearAt" && data.Character2ImagePath != null && data.Character2ImagePath != "")
         {
-            HandleCharacterAction("apperaAt",data.Character2ImagePath,character2Image,data.lastCoordinateX2);
+            HandleCharacterAction("appearAt",data.Character2ImagePath,character2Image,data.lastCoordinateX2);
         }
     }
 
@@ -175,8 +175,7 @@ public class VMManager : MonoBehaviour
     {
        image.gameObject.SetActive(false);
        backgroundImage.gameObject.SetActive(false);
-       character1Image.gameObject.SetActive(false);
-        character2Image.gameObject.SetActive(false);
+     CharacterManager.Instance.ClearAll();
         currentLineIndex = lineNumber;
     }
     void LoadStoryFromFile(string storyFileName)
